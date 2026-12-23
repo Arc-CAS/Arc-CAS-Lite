@@ -1,0 +1,12 @@
+{
+  "name":"arc-cas-lite",
+  "version":"0.0.7",
+  "private":true,
+  "type":"module",
+  "scripts":{
+    "start":"node tools/serve.mjs",
+    "test":"node --test --test-isolation=none tests/*.test.mjs",
+    "test:browser":"node tests/browser.mjs",
+    "guard":"node tools/guard.mjs"
+  }
+}

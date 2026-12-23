@@ -1,0 +1,32 @@
+弧光 CAS Lite v0.0.7
+
+本项目使用 GNU GPL v3 许可证。主面板和大屏键盘基于弧光 CAS 计算的界面资源改编。
+JREion & 青尘工作室。原有工程的计算服务、Python、SymPy、网页数学编辑器均未随本应用运行。
+固件 C++ 源码、适配器、构建脚本与发行说明随同版本的源代码提供。
+
+Giac / Xcas is developed by Bernard Parisse, Renée De Graeve and contributors
+at Institut Fourier, Université Grenoble Alpes. Optimization, signal processing
+and graph theory credits in the supplied runtime include Luka Marohnić.
+Giac is free software provided under GPL version 3 or later, without warranty.
+Upstream project and source releases
+https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html
+https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac/
+Web artifact
+https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac/giacwasm.js
+SHA-256 96cbb37bfe1060ffd9a56f72ab1cc61cf2400577ca9bb13e0992e03f603da378
+The loader's inline Base64 literal has been separated into giac.wasm.
+The env.memory min/max import is changed from 4096 to 1024 pages in the
+Lite build (2026-12-23). All WebAssembly instructions and numeric tables
+are unchanged. See tools/web.py. No remote code is required. Emscripten,
+LLVM libc++ and WASI runtime licenses are included.
+
+Giac uses multiprecision arithmetic internally. Copyright notices include
+GNU MP, Free Software Foundation, Inc., https://gmplib.org/
+GNU MPFR, Free Software Foundation, Inc., INRIA, https://www.mpfr.org/
+MPFI, Spaces, Salsa and Arenaire projects and Lab. ANO, https://gitlab.inria.fr/mpfi/mpfi
+See the supplied GPL and LGPL texts. Consult the source distribution before
+redistributing binaries, in particular for the corresponding source and
+notices applicable to the specific upstream build.
+
+CODATA 2022 physical constants from NIST
+https://physics.nist.gov/cuu/Constants/Table/allascii.txt

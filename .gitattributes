@@ -1,2 +1,20 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.inc text eol=lf
+*.ld text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.wasm binary
+*.tgz binary
+*.gz binary
+*.png binary
+*.bin binary
+*.stldr binary
+frontends/web/giac/giac.js -text -diff linguist-generated=true

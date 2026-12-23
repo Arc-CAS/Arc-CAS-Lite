@@ -1,0 +1,8 @@
+MEMORY {
+    VECTORS (rx) : ORIGIN = 0, LENGTH = 4M
+    STACK (rw) : ORIGIN = 0x20000000, LENGTH = 512K
+    RAM (rw) : ORIGIN = 0x20080000, LENGTH = 3584K
+    ROM (rx) : ORIGIN = 0x60000000, LENGTH = 7936K
+    HEAP (rw) : ORIGIN = 0x607c0000, LENGTH = 8192K
+}
+INCLUDE firmware/board/layout.ld

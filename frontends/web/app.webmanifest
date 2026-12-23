@@ -1,0 +1,14 @@
+{
+  "name":"弧光 CAS Lite",
+  "short_name":"弧光 Lite",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#e2e7ef",
+  "theme_color":"#e2e7ef",
+  "icons":[
+    {"src":"arc-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"arc-512.png","type":"image/png","sizes":"512x512"},
+    {"src":"arc.svg","type":"image/svg+xml","sizes":"any"}
+  ]
+}

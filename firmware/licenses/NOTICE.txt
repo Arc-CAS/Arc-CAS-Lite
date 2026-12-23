@@ -1,0 +1,34 @@
+弧光 CAS Lite v0.0.7 设备端
+
+Giac / KhiCAS
+Copyright (C) 2000–2014 B. Parisse, Institut Fourier, 38402 St Martin d'Heres
+and contributors. GNU GPL version 3 or later. See LICENSE in the source tree.
+The build archive firmware/vendor/khib-source.tgz is a subset of
+https://www-fourier.univ-grenoble-alpes.fr/~parisse/numworks/khib.tgz
+Original SHA-256 e10280b880e80aebb339be0cbfc93284080740b888dd72c57cf4ac54ee21e512
+No proprietary ROM or operating system is included. See tools/vendor.py for
+the selection, tools/assets.py for port-specific build changes and tools/arm.py
+for the build. All selected source files retain their upstream headers.
+
+Internal ARM arithmetic dependencies included with KhiCAS
+GNU MP 6.2.1, Copyright 1991, 1993–1997, 1999–2016, 2020 Free Software Foundation, Inc.
+https://gmplib.org/download/gmp/gmp-6.2.1.tar.xz
+GNU MPFR 4.1.0, Copyright 1999–2020 Free Software Foundation, Inc.
+Contributed by the AriC and Caramba projects, INRIA.
+https://www.mpfr.org/mpfr-4.1.0/
+MPFI 1.5.4, Copyright 1999–2005, 2010, 2012, 2018, Spaces, Salsa, Arenaire projects and Lab. ANO.
+https://gitlab.inria.fr/mpfi/mpfi
+Refer to the upstream headers and GPLv3, LGPLv3 and LGPLv2.1 texts.
+The prebuilt ARM archives are used unmodified. The supplier's exact build
+environment and full dependency sources are not part of this working tree.
+Before public redistribution supply the corresponding sources and notices.
+Standard Arm GNU Toolchain runtime notices are in GCC-RUNTIME.txt and NEWLIB.txt.
+
+Arc Lite Bitmap is a subset of GNU Unifont 16.0.04 by Roman Czyborra,
+Paul Hardy, and the Unifont contributors.
+Copyright (C) 1998–2025 the Unifont contributors.
+This font data is redistributed under the SIL Open Font License 1.1.
+The bitmap source contains the original glyphs. The firmware image embeds
+only the glyphs used in this build. See OFL.txt and tools/font.py.
+https://unifoundry.com/unifont/
+https://unifoundry.com/pub/unifont/unifont-16.0.04/font-builds/unifont-16.0.04.hex.gz

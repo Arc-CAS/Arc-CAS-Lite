@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#e2e7ef">
+  <title>弧光 CAS Lite</title>
+  <link rel="icon" href="arc.svg" type="image/svg+xml">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="stylesheet" href="device.css">
+  <link rel="stylesheet" href="app-layout.css">
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <main id="device" data-layout="joined" aria-label="弧光 CAS Lite">
+    <div id="display-shell">
+      <div id="bezel">
+        <section id="display" aria-label="计算器显示区">
+          <canvas id="lcd" aria-hidden="true"></canvas>
+          <div id="touch" role="group" aria-label="屏幕操作"></div>
+          <textarea id="ime" aria-label="输入数学公式" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></textarea>
+          <div id="readout" role="status" aria-live="polite"></div>
+          <div id="startup" role="status"><span class="ring"></span><span id="loading">正在启动固件</span></div>
+          <button type="button" id="cancel" hidden>停止计算</button>
+        </section>
+      </div>
+    </div>
+    <section id="pad-shell">
+      <div id="pad" aria-label="计算器按键"></div>
+    </section>
+  </main>
+  <noscript>需要启用 JavaScript 和 WebAssembly 才能运行本机计算引擎。</noscript>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

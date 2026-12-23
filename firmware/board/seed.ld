@@ -1,0 +1,8 @@
+MEMORY {
+    ROM (rx) : ORIGIN = 0xc0000000, LENGTH = 7936K - 16
+    RAM (rw) : ORIGIN = 0x20000000, LENGTH = 128K
+    STACK (rw) : ORIGIN = 0x24000000, LENGTH = 512K
+    HEAP (rw) : ORIGIN = 0xc0800000, LENGTH = 8M
+}
+REGION_ALIAS("VECTORS", ROM)
+INCLUDE firmware/board/layout.ld
