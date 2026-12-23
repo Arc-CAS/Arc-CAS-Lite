@@ -38,7 +38,7 @@ def check(lines):
         if want.startswith("^"): assert re.match(want,got),(source,got,want)
         else: assert want==got,(source,got,want)
     for check in [
-        "160 rows + weights OK", "nsolve(x^3-x-2,x,1) = 1.5213797068045675696040808322544",
+        "Display projection OK", "160 rows + weights OK", "nsolve(x^3-x-2,x,1) = 1.5213797068045675696040808322544",
         "0.1+0.2 = 3/10", "a:=x^2 = x^2","diff(a,x) = 2*x","a-x^2 = 0",
         "solve(a=4,x) = [2]","solve(a=4,x) = [-2,2]","f(3) = 10","f'(3) = 6",
         "sqrt(-1) = 结果含虚数，可在设置中选择复数域","1/0 = 除数不能为零",
@@ -65,4 +65,4 @@ if __name__=="__main__":
     os.chdir(ROOT)
     check(start())
     subprocess.run([sys.executable,"-B","tools/capture.py"],check=True)
-    print("20 displays captured in build/preview.png")
+    print("22 displays captured in build/preview.png")

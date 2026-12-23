@@ -23,6 +23,7 @@ v0.0.7 · C++17 设备端 · WebAssembly 配套 APP · 插件 API 1
 │   │   ├── editor.hpp / editor.cpp       模板表、编辑、导航、快照
 │   │   ├── notation.cpp                  算式与自然书写双向转换
 │   │   ├── display.hpp / display.cpp     显示列表、配色、热区和图标
+│   │   ├── presentation.cpp              显示编号、Giac 输出约定与单行预览
 │   │   ├── math_layout.cpp               二维排版、基线、光标与裁剪
 │   │   ├── app.hpp / app.cpp             插件服务、路由、栈、公共控件与输入
 │   │   ├── plugins.cpp                   协议、依赖、注册与内置插件
@@ -80,6 +81,7 @@ v0.0.7 · C++17 设备端 · WebAssembly 配套 APP · 插件 API 1
 │   ├── codata.json                       独立于固件定义表的 NIST 数值与单位
 │   ├── engine.test.mjs                   运算、恒等式、精度、过界与变量
 │   ├── editor.test.mjs                   导航、模板、状态、引导与插件
+│   ├── presentation.test.mjs             结构模板、目录结果、字形与参数身份
 │   ├── layout.test.mjs                   版面、点击区域、翻阅、设置提交和回退
 │   ├── graph.test.mjs / sheet.test.mjs   图形及统计回归
 │   └── browser.mjs                       桌面、触摸、小屏、停止、断网和单文件
@@ -98,7 +100,8 @@ v0.0.7 · C++17 设备端 · WebAssembly 配套 APP · 插件 API 1
 │                                          intersection、marked、statistics、regression、chart、
 │                                          history-320、mixed-320、horizontal-320、constants-320、
 │                                          constants-end、phone-history、phone-folded、formula-*、
-│                                          settings-320、settings-input、settings-digits、settings-capacity
+│                                          catalog-320、variables-320、settings-320、settings-input、
+│                                          settings-digits、settings-capacity
 ├── .cache/                               本地构建工具和可选下载，Git 忽略
 ├── build/                                解包、对象、ELF、map、测试帧与日志，Git 忽略
 └── dist/                                 设备镜像、源码和网页 ZIP、独立 HTML 与校验清单
@@ -146,9 +149,12 @@ v0.0.7 · C++17 设备端 · WebAssembly 配套 APP · 插件 API 1
 | 文件 | 入口与责任 |
 | --- | --- |
 | `notation.cpp` | `templateById` 查模板。`plain/append` 处理文字，`Reader::convert/precedence` 将语法树转换成行，`readMath` 在不适合排版时保留原始文字。`simple/grouped/atomic/wrapArg/piece/writeMath` 输出括号、幂、分数、矩阵与函数代码 |
-| `editor.cpp` | `current/parent/valid/locate` 定位，`selected/selection/empty/select/dropSelection/splice` 管理选区与插入。`source/submit/label` 区分草稿、正式表达式与槽名。`optional/findMissing` 找必填空槽。`load/clear/paste/type/block/insert/insertTask/operandStart` 处理输入。`direction/move/erase` 实现光标、逐级退格和解包。`resize/matrix` 调整矩阵。`encode/decode/snapshot/restore/push/save/undo` 管理撤销与草稿。`switchMode` 转换自然与单行 |
+| `editor.cpp` | `current/parent/valid/locate` 定位，`selected/selection/empty/select/dropSelection/splice` 管理选区与插入。`source/submit/label` 区分草稿、正式表达式与槽名。`optional/findMissing` 找必填空槽。`load/clear/paste/type/block/insert/insertTask/operandStart` 处理输入。无显式选区时先找到末尾操作数，完整保留标识符的数字和下划线，分离前置系数及带符号的十进制指数。`direction/move/erase` 实现光标、逐级退格和解包。`resize/matrix` 调整矩阵。`encode/decode/snapshot/restore/push/save/undo` 管理撤销与草稿。`switchMode` 转换自然与单行 |
 | `display.cpp` | `Rect::right/bottom/cx/cy/contains/inset` 为几何操作。`advance/textWidth/fitText` 估计字宽。`Surface::begin/box/line/text/center/endText/clip/unclip/dot/icon` 写绘图命令。`hit/button/target/nearest` 处理热区与光标命中 |
-| `math_layout.cpp` | `Layout` 记录宽度和数学轴上下高度。`put/add/label/line/bars` 合并局部元素。`Composer::row/part` 为槽、分数、指数、根式、积分、求和、矩阵和分段排版。`paint` 平移裁剪，`Surface::formula` 跟随光标并记录触点，`expression` 绘制只读表达式 |
+| `presentation.cpp` | `constantBase` 给出科学常数主符号的 UTF-8 结束偏移。`parameter/identifiers/localized` 识别并分配局部名称。`displayValue(Value,bool)` 给出所选精度下的显示文本。`resultRow(Value,bool)` 通过 `conditions/resultConventions` 按 Giac 输出格式组织逻辑连接和分段条件。`mathSummary(Str)` 用于无二维排版空间的摘要 |
+| `math_layout.cpp` | `Layout` 记录宽度和数学轴上下高度。`put/add/label/line/bars` 合并局部元素。`wordGlyph/single/numericStart/namePart/isSymbol/subscriptEnd` 判断数字、独立符号和下标边界。`compound/productMark` 选择括号和乘法标记。`Composer::row/part` 为槽、分数、指数、根式、积分、求和、矩阵和分段排版。`paint` 平移裁剪，`Surface::formula` 跟随光标并记录触点，`expression` 绘制只读表达式 |
+
+`workspace.cpp` 的 `answerRow` 供历史与详情绘图，`answer` 保留复制和带回所需的原有文本。对引擎产生的整数参数和积分常数，先从原始值中找出带用户前缀的标识，再按首次出现顺序独立分配序号。重新排版无需保留全局计数。切换近似、视窗或历史焦点时不可将显示别名写入 `Value`。单行编辑保留原字符。自然输入中的空隙和合并符号仍保留原光标位置。
 
 模板 ID 顺序为 `frac sqrt power definite diff limit matrix indefinite higher partial sum prod mixed cube cbrt root abs inverse factorial index log piecewise vector system`。分式的槽为分子、分母，幂为底数、指数，任意根为被开方数、根指数，积分为函数、变量、下限、上限，高阶导数为函数、变量、阶数。求和与连乘为通项、变量、下限、上限。矩阵行列上限各 12。编辑矩阵时模板开头追加末行、末列的加减入口。`typed` 区分单行式输入和专用模板，`preset` 标记平方、立方等预填结构。可选参数只在提交时省略，缺少一端积分界限时定位到该空框。
 
@@ -163,7 +169,9 @@ v0.0.7 · C++17 设备端 · WebAssembly 配套 APP · 插件 API 1
 
 `MathBox` 存放排版完成的宽度、上伸量、下伸量及绘制指令。`composeMath` 从 Row 生成显示盒，`editorHeight` 对空行和纯文本作快速测量，`Surface::drawMath` 根据目标和水平偏移绘制。`inputSize/inputHeight/gutter/insetFor` 管理输入字号、内容高度和页边距。空框和根式随字号取整。分式的子项约为当前字号的 92%，指数和导数约 78%，小上下限约 68%，保留 11–12 像素的字号下限。定积分号用线段随正文身高伸展，上下限分别在符号之外居中。输入框超过可用空间时移动可视区域跟随光标。
 
-`Record::height/measure` 分别累加和取得原式、结果及说明的自然高度。`starter/drawTape` 在没有记录时呈现入门任务，有记录时从最新项向前填充，检查余下位置是否够显示一条完整结果。`Tape.first/last/start` 描述当前窗口与顶端锚点，start 为负表示停靠最新记录。`marks/hits` 缓存未选择时的有限显示列表，最多 256 条命令和 40 个按钮。`scrollHistory/panHistory` 负责纵向按记录滚动和单条公式水平偏移。点击 `panPrev:`、`panNext:` 或 `tapeRail` 只改变阅读位置。`resume` 返回输入。上移浏览时隐藏输入光标，EXE 带回当前原式或当前显示值。空草稿下 EXE 只重用上次原式，不重复赋值。历史详情上下键滚动内容，历史列表根据 menuSize 只取可见范围。
+`App::renderItems` 在列表所有行使用粗体主标题和 `ink::hint` 常规体小字。无副标题时主标题居中对齐行高，有说明且宽度达到 500 像素时改为左右并列。`Raster::text` 仅在粗体字形的裁剪边界内增加横向笔画覆盖。
+
+`Record::height/measure` 分别累加和取得原式、结果及说明的自然高度。`starter/drawTape` 在没有记录时呈现入门任务，有记录时从最新项向前填充，检查余下位置是否够显示一条完整结果。`Tape.first/last/start` 描述当前窗口与顶端锚点，start 为负表示停靠最新记录。`marks/hits` 缓存未选择时的有限显示列表，最多 256 条命令和 40 个按钮。`scrollHistory/panHistory` 负责纵向按记录滚动和单条公式水平偏移。点击 `panPrev:`、`panNext:` 或 `tapeRail` 只改变阅读位置。`resume` 返回输入。上移浏览时隐藏输入光标，EXE 带回原式或与显示精度对应的原始结果文本。空草稿下 EXE 只重用上次原式，不重复赋值。历史详情上下键滚动内容，历史列表根据 menuSize 只取可见范围。
 
 ### 常数和设置子页
 
@@ -239,7 +247,7 @@ v0.0.7 · C++17 设备端 · WebAssembly 配套 APP · 插件 API 1
 
 指向输出的字符串以 NUL 结尾，调用方必须在下一次调用前复制。`wasmEval/quoted/rect/flag/coordinates/describe` 用于编码。`@tap` 消息用 x、y 表示逻辑位置，flags 为 0 轻点、1 延伸选择、2 选择参数、3 模板预览、4 拖动历史滚动条。`@drag` 服务于平移和滚动，x、y 表示位移，fromX、fromY 指明手势起点以区分具体历史行和左右栏。panel 为外壳布局索引。`txt:`、`tpl:`、`paste:`、`memory:` 是常见命令前缀，面板逻辑键使用小写名称。只有静态模块或固件生成的热区能发出内部操作 ID。
 
-帧包括 page、route、layer、editing、matrix、linear、expert、ime、notice、warning、host、width、height、draft、cursor、selected、clipboard、last、ans、memory、count、degree、approx、lowPower、tracing、points、commands 与 targets。绘图命令 `[kind,x,y,a,b,rgb,k,font?,text?]` 中 kind 0 为圆角矩形，1 为线段，2 为文字，3 和 4 为裁剪入栈和出栈。线段的 a、b 是终点，k 为线宽，可选末位 8 表示坐标为八分之一像素。文字 y 为中轴，a 为预留宽度，b 为字号，font 0–3 为普通、粗体、数学和斜体。按钮为 `[x,y,w,h,key,label,state]`，state 位 0 标识当前键盘焦点，位 1 标识已应用的选项。浏览器映射到 aria-current 和 aria-pressed。设备驱动使用相同命令的 C++ 结构，坐标为整数像素。
+帧包括 page、route、layer、editing、matrix、linear、expert、ime、notice、warning、host、width、height、draft、cursor、selected、clipboard、last、ans、memory、count、degree、approx、lowPower、tracing、points、commands 与 targets。last 为最近答案的显示文本，包含局部编号。ans 和 memory 保留精确值，clipboard 保留可复制的原始文字。绘图命令 `[kind,x,y,a,b,rgb,k,font?,text?]` 中 kind 0 为圆角矩形，1 为线段，2 为文字，3 和 4 为裁剪入栈和出栈。线段的 a、b 是终点，k 为线宽，可选末位 8 表示坐标为八分之一像素。文字 y 为中轴，a 为预留宽度，b 为字号，font 0–3 为普通、粗体、数学和斜体。按钮为 `[x,y,w,h,key,label,state]`，state 位 0 标识当前键盘焦点，位 1 标识已应用的选项。浏览器映射到 aria-current 和 aria-pressed。设备驱动使用相同命令的 C++ 结构，坐标为整数像素。
 
 ## HTML 与浏览器事件
 

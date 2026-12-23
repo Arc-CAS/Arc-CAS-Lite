@@ -5,6 +5,7 @@ namespace arc {
 using Color=uint32_t;
 namespace ink {
 constexpr Color paper=0xf7f8fe,white=0xffffff,nav=0xeceefa,text=0x202943,dim=0x596887,soft=0x7886a2;
+constexpr Color hint=0x70798b;
 constexpr Color stroke=0xdde2f1,grid=0xe8ecf5,accent=0x5644cf,dark=0x3e30a8,tint=0xe7e4ff,focus=0xdad7ff;
 constexpr Color bar=0xf0f2fb,field=0xeeedfc,outline=0xaba2eb,selected=0xe6e3ff;
 constexpr Color green=0x00796d,mint=0xd5f5ec,red=0xb53346,pink=0xffe6eb,orange=0xaa5412,peach=0xffebd5;
@@ -41,6 +42,11 @@ struct MathBox {
     Vec<Brush> marks;
     int height()const {return u+d;}
 };
+// Display-only projections. Never submit these strings or rows to the CAS.
+int constantBase(const Constant& value);
+Str displayValue(const Value& value,bool approximate);
+Str mathSummary(const Str& source);
+Row resultRow(const Value& value,bool approximate);
 MathBox composeMath(const Row&,int size,Color color);
 int editorHeight(const Editor& e,int size);
 struct Surface {

@@ -39,6 +39,71 @@ struct Layout : MathBox {
         }
     }
 };
+bool wordGlyph(const Part& p) {
+    return p.slots.empty() && !p.text.empty() && word(p.text.front());
+}
+bool single(const Part& p) {return p.slots.empty() && p.text.size()==1;}
+bool compound(const Row& terms) {
+    if(terms.size()==1 && oneOf(terms[0].text,"frac mixed power")) return true;
+    return std::any_of(terms.begin(),terms.end(),[](auto& term) {
+        return term.slots.empty() && oneOf(term.text,"+ - * / = < >");
+    });
+}
+bool numericStart(const Part& part) {
+    const Part* p=&part;
+    while(p->text=="power" && p->slots.size()==2 && !p->slots[0].empty()) p=&p->slots[0][0];
+    return single(*p) && (digit(p->text[0]) || p->text==".");
+}
+bool namePart(const Row& seq,int pos) {
+    return pos>=0 && pos<count(seq) && single(seq[pos]) && word(seq[pos].text[0]);
+}
+bool isSymbol(const Row& seq,int pos,const char* token) {
+    for(int j=pos-1;namePart(seq,j);--j)
+        if(!digit(seq[j].text[0])) return false;
+    for(int j=0;token[j];++j,++pos)
+        if(!namePart(seq,pos) || seq[pos].text[0]!=token[j]) return false;
+    return !namePart(seq,pos);
+}
+int subscriptEnd(const Row& seq,int pos) {
+    if(!namePart(seq,pos-1) || !namePart(seq,pos+1)) return 0;
+    bool base=false;
+    for(int j=pos-1;namePart(seq,j);--j) {
+        if(seq[j].text=="_") return 0;
+        if(alpha(seq[j].text[0])) base=true;
+    }
+    int end=pos+1;
+    while(namePart(seq,end)) {
+        if(seq[end].text=="_") return 0;
+        ++end;
+    }
+    return base?end:0;
+}
+// The glyph for a product depends on the adjacent mathematical objects. Keep
+// numeric products explicit, and use a dot where names would otherwise merge.
+const char* productMark(const Row& seq,int pos) {
+    int left=pos-1,right=pos+1;
+    while(left>=0 && seq[left].text==" ") --left;
+    while(right<count(seq) && seq[right].text==" ") ++right;
+    if(left<0 || right==count(seq)) return "×";
+    auto& a=seq[left];auto& b=seq[right];
+    if(a.text==".") return "*"; // element-wise .*
+    if(numericStart(b) || oneOf(b.text,"- + frac matrix mixed") ||
+       oneOf(a.text,"matrix mixed")) return "×";
+    if((a.slots.empty() && !wordGlyph(a) && !oneOf(a.text,") ! ] '")) ||
+       (b.slots.empty() && !wordGlyph(b) && b.text!="(")) return "×";
+    if(b.text=="e" || b.text=="E") return "·";
+    if(b.text=="pi" || a.text=="pi" || a.text=="frac" || a.text=="group" ||
+       (b.text=="p" && isSymbol(seq,right,"pi")) ||
+       (a.text=="i" && left>0 && isSymbol(seq,left-1,"pi"))) return "";
+    if(!a.slots.empty() && a.text!="index") return "";
+    if(single(a) && digit(a.text[0])) {
+        int i=left-1;
+        while(i>=0 && single(seq[i]) && digit(seq[i].text[0])) --i;
+        if(i<0 || !wordGlyph(seq[i])) return "";
+    }
+    if(!b.slots.empty() && !oneOf(b.text,"power index group")) return "";
+    return "·";
+}
 struct Composer {
     Color color;
     const Editor* editor;
@@ -47,9 +112,10 @@ struct Composer {
         Layout out;
         out.u=out.d=(size*60+50)/100;
         bool active=editor && path==editor->path;
-        auto cursor=[&](int i) {
-            int half=(size*58+50)/100;
-            if(editor) out.carets.push_back({{out.w,-half,2,2*half},{path,i}});
+        bool natural=!editor || !editor->linear;
+        auto cursor=[&](int i,int y=0,int fontSize=0,int dx=0) {
+            int half=((fontSize?fontSize:size)*58+50)/100;
+            if(editor) out.carets.push_back({{out.w+dx,y-half,2,2*half},{path,i}});
         };
         if(seq.empty()) {
             int a=std::max(8,size*2/3);
@@ -62,15 +128,51 @@ struct Composer {
             out.w=2;cursor(0);out.w=a+5;
             return out;
         }
+        int scriptEnd=0;
         for(int i=0;i<count(seq);++i) {
-            cursor(i);
-            path.push_back(i);
-            auto element=part(seq[i],size);
-            path.pop_back();
-            if(active && editor->selection() && i>=std::min(editor->pos,editor->anchor)
-                && i<std::max(editor->pos,editor->anchor))
-                out.marks.push_back({Paint::Box,{out.w,-element.u,element.w,element.height()},ink::focus,2,0,{}});
-            out.add(element);
+            auto& item=seq[i];
+            auto& text=item.text;
+            bool marked=active && editor->selection() && i>=std::min(editor->pos,editor->anchor)
+                && i<std::max(editor->pos,editor->anchor);
+            int script=std::max(11,(size*78+50)/100);
+            if(natural && text=="_") scriptEnd=subscriptEnd(seq,i);
+            bool sub=i<scriptEnd;
+            int baseline=sub?size*3/5:0;
+            int fontSize=sub?script:size;
+            cursor(i,baseline,fontSize);
+            Layout element;
+            int skip=0;
+            if(!natural && item.slots.empty()) {
+                element.label(text,size,color,Math);
+            } else if(sub && text=="_") {
+                element.w=2;element.u=element.d=script/2;
+            } else if(text=="*") {
+                Str op=productMark(seq,i);
+                if(op.empty() && !marked) {
+                    element.w=std::max(3,size/5);
+                    element.u=element.d=size/2;
+                } else {
+                    element.label(op.empty()?"·":op,size,color,Math,1);element.w+=1;
+                }
+            } else if(!sub && ((text=="p" && isSymbol(seq,i,"pi")) ||
+                               (text=="i" && isSymbol(seq,i,"inf")))) {
+                element.label(text=="p"?"π":"∞",size,color,Math);
+                skip=text=="p"?1:2;
+            } else if(single(item) && i+1<count(seq) && seq[i+1].text=="=" &&
+                      oneOf(text,"< > ! :")) {
+                element.label(text=="<"?"≤":text==">"?"≥":text=="!"?"≠":"≔",size,color,Math,2);
+                element.w+=2;skip=1;
+            } else {
+                path.push_back(i);
+                element=part(item,fontSize);
+                path.pop_back();
+            }
+            for(int j=1;j<=skip;++j) cursor(i+j,0,size,element.w*j/(skip+1));
+            if(marked || (skip && active && editor->selection() && i+skip>=std::min(editor->pos,editor->anchor)
+                    && i<std::max(editor->pos,editor->anchor)))
+                out.marks.push_back({Paint::Box,{out.w,baseline-element.u,element.w,element.height()},ink::focus,2,0,{}});
+            out.put(element,out.w,baseline);
+            i+=skip;
         }
         cursor(count(seq));
         return out;
@@ -81,27 +183,42 @@ struct Composer {
         if(p.slots.empty()) {
             int font=Math;
             Color fg=color;
-            if(k=="*") k="×";
+            if(k=="'") k="′";
             if(k=="-") k="−";
             if(k=="pi") k="π";
             if(k=="inf" || k=="infinity") k="∞";
             if(starts(k,"phys(") && k.size()>6) {
                 auto c=constant(k.substr(5,k.size()-6));
-                if(c) {k=c->symbol;fg=ink::green;}
+                if(c) {
+                    k=c->symbol;fg=ink::green;
+                    int split=constantBase(*c);
+                    if(split<count(k)) {
+                        out.label(k.substr(0,split),s,fg,Italic);
+                        Layout tail;
+                        tail.label(k.substr(split),std::max(11,(s*78+50)/100),fg);
+                        out.put(tail,out.w+1,s*3/5);
+                        return out;
+                    }
+                }
             }
             if(k.size()==1 && alpha(k[0])) font=Italic;
-            int gap=oneOf(k,"+ − = < > ×")?2:0;
+            int gap=oneOf(k,"+ − = < > × ∧ ∨")?2:0;
             out.label(k,s,fg,font,gap);out.w+=gap;
             return out;
         }
         int n=count(p.slots);
+        if(k=="Abs") k="abs";
+        if(k=="ln" && n==2) k="log";
+        if(k=="nthroot") k="root";
+        if(k=="symsum") k="sum";
+        if(k=="lim") k="limit";
         bool ratio=(k=="frac" && n==2) || (k=="mixed" && n==3);
         bool radical=(oneOf(k,"sqrt cbrt") && n==1) || (k=="root" && n==2);
         bool power=(k=="power" || k=="index") && n==2;
         bool integral=oneOf(k,"integrate int integral") && (n==2 || n==4);
         bool series=oneOf(k,"sum prod product") && n==4;
         bool derivative=oneOf(k,"diff partial derivative") && (n==2 || n==3);
-        bool limit=k=="limit" && n==3;
+        bool limit=oneOf(k,"limit leftlimit rightlimit") && n==3;
         bool piecewise=k=="piecewise" && n==3,system=k=="system" && n==4;
         bool log=k=="log" && n==2;
         // All operator boxes share a math axis. Shrink scripts, never the
@@ -135,7 +252,7 @@ struct Composer {
             out.put(a[i+1],start+(width-a[i+1].w)/2,a[i+1].u+gap);
             out.line(start,0,start+width,0,color,s>=20?2:1);out.w=start+width+2;
         } else if(power) {
-            out.add(a[0]);
+            if(k=="power" && compound(p.slots[0])) bracket(a[0]);else out.add(a[0]);
             int baseline=k=="power"?-a[0].u/2-a[1].d:a[0].d/2+a[1].u;
             out.put(a[1],out.w+1,baseline);
             ++out.w;
@@ -150,6 +267,7 @@ struct Composer {
         } else if(p.cols>0 && n%p.cols==0) {
             int rows=n/p.cols;
             Vec<int> widths(p.cols),up(rows),down(rows);
+            int spacing=rows==1?std::max(10,s*2/3):8;
             for(int i=0;i<n;++i) {
                 int c=i%p.cols,r=i/p.cols;
                 widths[c]=std::max(widths[c],a[i].w);
@@ -162,7 +280,12 @@ struct Composer {
                 int x=8;
                 for(int c=0;c<p.cols;++c) {
                     auto& cell=a[j*p.cols+c];
-                    out.put(cell,x+(widths[c]-cell.w)/2,y+up[j]);x+=widths[c]+8;
+                    out.put(cell,x+(widths[c]-cell.w)/2,y+up[j]);
+                    if(rows==1 && c+1<p.cols) {
+                        int comma=std::max(12,s*9/10);
+                        out.marks.push_back({Paint::Text,{x+widths[c],y+up[j],spacing-2,comma},color,0,Math,","});
+                    }
+                    x+=widths[c]+spacing;
                 }
                 y+=up[j]+down[j]+4;
             }
@@ -190,6 +313,10 @@ struct Composer {
             } else op.label("lim",s,color,Math);
             if(series || limit) {
                 lower.add(a[1]);lower.label(limit?"→":"=",tiny,color,Math,1);lower.add(a[2],1);
+                if(k=="leftlimit" || k=="rightlimit") {
+                    Layout side;side.label(k=="leftlimit"?"−":"+",tiny,color);
+                    lower.put(side,lower.w,-tiny/2);
+                }
             } else if(n==4) lower.add(a[2]);
             int width=std::max(op.w,lower.w);
             if(n==4) width=std::max(width,a[3].w);
@@ -218,18 +345,28 @@ struct Composer {
             out.line(0,0,width,0,color);out.w=width+4;bracket(a[0]);
         } else if(piecewise || system) {
             Layout first,second;
-            first.add(a[0]); first.label(piecewise?" , ":"  ",small,ink::dim);
-            first.add(a[piecewise?1:2]);
+            first.add(a[0]);
             second.add(a[piecewise?2:1]);
-            if(system){second.label("  ",small,ink::dim);second.add(a[3]);}
-            else second.label("  其他",small,ink::dim,Regular);
+            if(piecewise) {
+                int column=std::max(first.w,second.w)+s/2;
+                first.label(",",small,ink::dim);
+                first.put(a[1],column,0);
+                second.label("其他",small,ink::dim,Regular,column-second.w);
+            }
             out.put(first,11,-first.d-2);out.put(second,11,second.u+2);
             out.line(8,-out.u,4,-out.u+3,color);out.line(4,-out.u+3,4,-3,color);
             out.line(4,-3,1,0,color);out.line(1,0,4,3,color);out.line(4,3,4,out.d-3,color);out.line(4,out.d-3,8,out.d,color);
+            if(system) {
+                out.label("→",small,ink::dim,Math,6);
+                Layout vars;vars.add(a[2]);vars.label(", ",small,ink::dim);vars.add(a[3]);
+                bracket(vars);
+            }
         } else if(k=="abs" && n==1) {
             out.line(2,-a[0].u,2,a[0].d,color,2);out.add(a[0],6);out.line(out.w+4,-out.u,out.w+4,out.d,color,2);out.w+=8;
         } else if(k=="factorial" && n==1) {
-            if(a[0].w>2*s) bracket(a[0]);else out.add(a[0]);
+            if(compound(p.slots[0]))
+                bracket(a[0]);
+            else out.add(a[0]);
             out.label("!",s,color);
         } else {
             if(k!="group") out.label(k,std::max(10,s*9/10),color,Math);
@@ -268,7 +405,9 @@ MathBox composeMath(const Row& row,int size,Color color) {
 }
 int editorHeight(const Editor& e,int size) {
     // Flat text is by far the most common case. Skip building a layout for it.
-    if(e.empty() || e.linear || std::none_of(e.row.begin(),e.row.end(),[](auto& p){return !p.slots.empty();}))
+    if(e.empty() || e.linear || std::none_of(e.row.begin(),e.row.end(),[](const Part& p){
+        return !p.slots.empty() || p.text=="_" || (p.text.size()>5 && starts(p.text,"phys("));
+    }))
         return (size*6+4)/5;
     return composeMath(e.row,size,ink::text).height();
 }

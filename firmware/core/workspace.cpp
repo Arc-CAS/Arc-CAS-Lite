@@ -57,6 +57,9 @@ namespace {
 Str answer(const App& a,int i) {
     return a.history[i].result.show(a.cas.opts.approximate || a.preview==i);
 }
+Row answerRow(const App& a,int i) {
+    return resultRow(a.history[i].result,a.cas.opts.approximate || a.preview==i);
+}
 // Measure only the visible tape. Reuse the exact layout when painting so the
 // equals sign can sit next to a fraction or matrix without a width estimate.
 struct Record {
@@ -69,7 +72,7 @@ Record measure(const App& a,int index,int room) {
     auto& h=a.history[index];
     Record row;row.index=index;
     row.source=composeMath(readMath(h.source),15,ink::slate);
-    row.result=composeMath(readMath(answer(a,index)),17,ink::dark);
+    row.result=composeMath(answerRow(a,index),17,ink::dark);
     int gap=a.expanded?6:2;
     row.padding=a.expanded?5:3;
     row.sourceH=row.source.height()+gap;
@@ -106,7 +109,7 @@ void line(App& a,Rect r,int index,const MathBox& layout,bool output,bool selecte
     if(output && !longLine)
         g.endText(field.right()-layout.w-5,r.cy(),approx?"≈":"=",13,ink::dim,Math);
     g.drawMath(field,layout,scroll,output);
-    auto s=output?answer(a,index):h.source;
+    auto s=output?mathSummary(displayValue(h.result,a.cas.opts.approximate || index==a.preview)):mathSummary(h.source);
     g.hit(r,Str(output?"detail:":"reuse:")+number(index),output?"结果 "+s:"原式 "+s,selected?1:0);
     if(longLine && limit>0) {
         auto edge=[&](bool after) {
@@ -189,7 +192,7 @@ void drawTape(App& a,Rect area) {
     // still be read independently. Do not expose a clipped fraction as a value.
     if(tape.first>0 && y-area.y>=26) {
         int i=tape.first-1;
-        auto previous=composeMath(readMath(answer(a,i)),17,ink::dark);
+        auto previous=composeMath(answerRow(a,i),17,ink::dark);
         int height=previous.height()+(a.expanded?6:2);
         if(y-area.y>=height+3) {
             line(a,{area.x,y-height-3,area.w,height},i,previous,true,false,
@@ -301,7 +304,7 @@ void App::remember(const Str& op) {
     }
     auto v=cas.remember(s,op=="clear"?0:op=="add"?1:-1);
     if(!v) say(v.error,true);
-    else say("M = "+v.value.show(cas.opts.approximate));
+    else say("M = "+mathSummary(displayValue(v.value,cas.opts.approximate)));
 }
 void App::historyIn(int i,bool result) {
     if(i<0 || i>=count(history)) return;
@@ -368,7 +371,7 @@ bool paintHistory(App& a) {
     a.drawHeader("结果详情");
     if(i>=n) return true;
     auto source=composeMath(readMath(a.history[i].source),16,ink::slate);
-    auto result=composeMath(readMath(answer(a,i)),18,ink::dark);
+    auto result=composeMath(answerRow(a,i),18,ink::dark);
     int pad=a.insetFor(780);
     int first=std::max(32,source.height()+10);
     int second=std::max(37,result.height()+10);

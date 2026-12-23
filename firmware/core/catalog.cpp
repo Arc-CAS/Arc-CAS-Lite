@@ -279,17 +279,17 @@ bool paintTools(App& a) {
     } else if(id=="vars") {
         options={{"科学常数","46 个 SI 数值，按类别选择","constantGroups"},{"常量、符号和不等式","π、e、∞、Ans 和比较符","symbols"},
                  {"变量假设","正负、非零、整数与实数","assumptions"},{"定义函数","把当前算式保存为 f(x)","define"},
-                 {"存储器 M","当前值  "+a.cas.state.memory.show(a.cas.opts.approximate),"memory"},
-                 {"上次结果 Ans",a.cas.state.ans.show(a.cas.opts.approximate),"atom:Ans"}};
+                 {"存储器 M","当前值  "+mathSummary(displayValue(a.cas.state.memory,a.cas.opts.approximate)),"memory"},
+                 {"上次结果 Ans",mathSummary(displayValue(a.cas.state.ans,a.cas.opts.approximate)),"atom:Ans"}};
         for(auto& b:a.cas.state.bindings) {
             Str name=b.name+(b.params.empty()?Str():"("+join(b.params)+")");
-            options.push_back({name,b.value.show(a.cas.opts.approximate),"variable:"+b.name});
+            options.push_back({mathSummary(name),mathSummary(displayValue(b.value,a.cas.opts.approximate)),"variable:"+b.name});
         }
-        for(auto& flag:a.cas.state.assumptions) options.push_back({flag.name,flag.flag,"variable:"+flag.name});
+        for(auto& flag:a.cas.state.assumptions) options.push_back({mathSummary(flag.name),flag.flag,"variable:"+flag.name});
         a.menu("变量与存储",std::move(options));
         a.soft[5]=soft("清除","purge");
     } else if(id=="memory") {
-        a.menu("存储器 M",{{"取出 M",a.cas.state.memory.exact,"atom:M"},{"累加 M+","","memory:add"},
+        a.menu("存储器 M",{{"取出 M",mathSummary(displayValue(a.cas.state.memory,false)),"atom:M"},{"累加 M+","","memory:add"},
                           {"累减 M−","","memory:subtract"},{"清空 MC","","memory:clear"}});
     } else if(id=="symbols") {
         for(int i=0;i<count(symbols);++i)

@@ -28,8 +28,8 @@ void pick(App& app,int index) {
         if(!dest->error.empty()) app.say(dest->error,true);
     }
 }
-void twoLines(Surface& g,const Str& text,Rect r,int size,Color fg,bool bold) {
-    int font=bold?Bold:Regular;
+void twoLines(Surface& g,const Str& text,Rect r,int size,Color fg) {
+    constexpr int font=Bold;
     if(textWidth(text,size,font)<=r.w) {g.text(r.x,r.cy(),text,size,fg,font);return;}
     if(r.h<23){g.text(r.x,r.cy(),text,10,fg,font,r.w);return;}
     int i=0,end=0;
@@ -44,8 +44,7 @@ void twoLines(Surface& g,const Str& text,Rect r,int size,Color fg,bool bold) {
 }
 void sign(Surface& g,const Constant& item,Rect box,Color color,int size) {
     Str symbol=item.symbol;
-    int split=0;rune(symbol,split);
-    if(Str(item.key)=="atm") split=count(symbol);
+    int split=constantBase(item);
     auto first=symbol.substr(0,split),last=symbol.substr(split);
     int sub=std::max(9,size*7/10);
     int start=box.cx()-(textWidth(first,size,Italic)+textWidth(last,sub,Math))/2;
@@ -76,9 +75,9 @@ bool paintConstants(App& a) {
         if(r.h<23 && textWidth(name,nameSize)>r.w-19) name=i==2?"原子核":i==3?"物理化学":name;
         auto fg=focus?ink::white:current?ink::dark:ink::text;
         if(i==2 && textWidth(name,nameSize)>r.w-19 && r.h>=23) {
-            g.text(r.x+17,r.cy()-6,"原子与",11,fg,current?Bold:Regular);
-            g.text(r.x+17,r.cy()+6,"原子核常数",11,fg,current?Bold:Regular);
-        } else twoLines(g,name,{r.x+17,r.y,r.w-19,r.h},nameSize,fg,current);
+            g.text(r.x+17,r.cy()-6,"原子与",11,fg,Bold);
+            g.text(r.x+17,r.cy()+6,"原子核常数",11,fg,Bold);
+        } else twoLines(g,name,{r.x+17,r.y,r.w-19,r.h},nameSize,fg);
         g.hit(r,"category:"+number(i),ConstantGroups[i],focus?1:0);
     }
     int num=clamp((a.body-4)/wanted,1,n);
@@ -97,10 +96,10 @@ bool paintConstants(App& a) {
         int x=r.x+symbolWidth+18,rightEdge=r.right()-3;
         if(a.w>=470) {
             auto unit=fitText(c.unit,r.w/3,11,Math);
-            g.endText(r.right()-6,r.cy(),unit,11,focus?ink::white:ink::dim,Math);
+            g.endText(r.right()-6,r.cy(),unit,11,focus?ink::white:ink::hint,Math);
             rightEdge-=textWidth(unit,11,Math)+12;
         }
-        twoLines(g,c.label,{x,r.y,rightEdge-x,r.h},size,focus?ink::white:ink::text,current);
+        twoLines(g,c.label,{x,r.y,rightEdge-x,r.h},size,focus?ink::white:ink::text);
         g.hit(r,"constant:"+number(i),c.label,focus?1:0);
     }
     if(n>num) {

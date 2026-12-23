@@ -182,6 +182,41 @@ extern "C" void firmwareMain() {
     arc::App fresh;
     if(!fresh.init({arc::evaluateGiac}) || !fresh.plugins.restore(fresh,state) ||
        fresh.history.size()!=a.history.size() || fresh.sheet.rows!=a.sheet.rows) platformFault(13);
+    // Exercise the display projection against the actual embedded library.
+    a.go("cas");draw();
+    for(int i=0;i<2;++i) {
+        panel(4);panel(3);panel(17);
+        if(!a.history.empty() || a.page()!="cas") platformFault(31);
+        a.input.load("solve(sin(x)=0,x)",false);
+        a.press("exec");draw();
+        if(a.history.size()!=1 || arc::displayValue(a.history[0].result,false)!="[n_0*pi]" ||
+           a.history[0].result.raw!=a.cas.state.ans.raw) platformFault(32);
+        int axis=-1,sz=0;bool lower=false,pi=false;
+        for(auto& cmd:a.g.commands) {
+            if(cmd.type!=arc::Paint::Text) continue;
+            if(cmd.text=="×" || cmd.text=="*" || cmd.text=="_") platformFault(33);
+            if(cmd.text=="n") {axis=cmd.box.y;sz=cmd.box.h;}
+            if(cmd.text=="0" && axis>=0 && cmd.box.y>axis && cmd.box.h<sz) lower=true;
+            if(cmd.text=="π") pi=true;
+        }
+        if(!lower || !pi) platformFault(34);
+    }
+    a.input.load("2*x_12*pi+sin(x)*cos(x)",false);draw();
+    snapshot(a,"build/mps2/indices.rgb");
+    a.press("f3");draw();
+    bool title=false,hint=false;
+    for(auto& cmd:a.g.commands) {
+        if(cmd.text=="科学常数" && cmd.font==arc::Bold && cmd.box.h==14) title=true;
+        if(cmd.ink==arc::ink::hint && cmd.font==arc::Regular && cmd.box.h==11) hint=true;
+    }
+    if(!title || !hint) platformFault(35);
+    snapshot(a,"build/mps2/variables.rgb");
+    panel(13);a.input.clear(false);
+    for(char c:arc::Str("2*x_12^2")) a.input.type(arc::Str(1,c),true);
+    if(a.input.source()!="2*x_12^2") platformFault(36);
+    panel(17);
+    if(a.cas.state.ans.exact!="2*x_12^2") platformFault(37);
+    print("Display projection OK\n");
     auto* p=&_stack_base;
     while(p<&_estack && *p==0xa57cd621u) ++p;
     print("Stack high-water = ");print(arc::number(uintptr_t(&_estack)-uintptr_t(p)).c_str());print("\n");

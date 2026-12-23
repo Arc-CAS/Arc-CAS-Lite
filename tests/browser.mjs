@@ -255,6 +255,36 @@ async function layout() {
   await context.close();
 }
 
+async function notation() {
+  const {context,page,open,wait,keys,soft,click,show,type,snap}=await create();
+  await open('/?display=320x240&offline=off');await keys('1');await wait('cas');
+  await soft('运算');await wait('groups');await snap('catalog-320');
+  await keys('ArrowDown');await snap('catalog-next');
+  await keys('Escape','F3');await wait('vars');await snap('variables-320');
+  await keys('Escape');await wait('cas');
+  const label=()=>page.locator('#touch [data-action="detail:0"]').getAttribute('aria-label');
+  await type('solve(tan(x)*tan(5x)=0,x)');await snap('periodic-input');
+  await keys('Enter');await page.waitForSelector('[data-action="detail:0"]');
+  assert.match(await label(),/n₀.*n₁.*n₂.*n₃.*n₄/);
+  await snap('periodic-result');
+  await soft('向右查看');await page.waitForSelector('[aria-label="向左查看"]');
+  await snap('periodic-pan');
+  await keys('F5');await wait('history');await keys('Enter');await wait('detail');
+  await snap('periodic-detail');await keys('Escape');await wait('history');
+  await keys('F4');await wait('confirm');await keys('Enter');await wait('cas');
+  await type('solve(sin(x)=0,x)');await keys('Enter');await show('[n_0*pi]');
+  assert.equal(await label(),'结果 [n₀π]');
+  await type('2*x_12*pi+sin(x)*cos(x)');await show('2*x_12*pi+sin(x)*cos(x)');
+  await snap('indices-320');await keys('F10');
+  await click('detail:0');await wait('detail');
+  assert.equal(await label(),'结果 [n₀π]');
+  await keys('Escape');await wait('cas');
+  await type('2*x_12^2');await show('2*x_12^2');
+  await keys('Enter');await page.waitForSelector('[data-action="detail:1"]');
+  await show('2*x_12^2');
+  await context.close();console.log('✓ 自然书写、周期解、列表和带下标底数');
+}
+
 async function cancellation() {
   const {context,page,open,wait,keys,show,type}=await create();
   await open();
@@ -296,8 +326,8 @@ async function portable() {
   await context.close();console.log('✓ 断网双击单文件');
 }
 try {
-  const tests={desktop,mobile,small,layout,cancellation,offline,portable};
-  for(const name of (process.env.ONLY||'desktop,mobile,small,layout,cancellation,offline').split(',')) await tests[name]();
+  const tests={desktop,mobile,small,layout,notation,cancellation,offline,portable};
+  for(const name of (process.env.ONLY||'desktop,mobile,small,layout,notation,cancellation,offline').split(',')) await tests[name]();
   assert.deepEqual(failures,[]);
 } catch(e) {
   console.error('浏览器异常',failures);

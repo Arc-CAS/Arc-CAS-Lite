@@ -85,6 +85,12 @@ void Raster::text(const Brush& cmd,uint16_t value) {
                     auto& dst=pixels[y*LcdW+xx];
                     unsigned alpha=unsigned(area*(cmd.font==Bold?400:338)/(source*16));
                     dst=blend(dst,value,alpha);
+                    // The source bitmap has only one weight. Apply a light
+                    // horizontal emboldening inside the glyph cell on the LCD.
+                    if(cmd.font==Bold && k+1<width && xx+1<clip.right()) {
+                        auto& neighbour=pixels[y*LcdW+xx+1];
+                        neighbour=blend(neighbour,value,std::min(180u,alpha/2));
+                    }
                 }
             }
         }

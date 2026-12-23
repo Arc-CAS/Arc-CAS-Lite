@@ -1,4 +1,4 @@
-const bucket='arc-lite-0.0.7-35c2cc3d9ba4';
+const bucket='arc-lite-0.0.7-c5265b70cd21';
 const files=['./','index.html','arc.svg','arc-192.png','arc-512.png','app.webmanifest','device.css','shell.css','app-layout.css',
   'app-layout.js','bridge.js','keypad.js','main.js','screen.js','templates.js','ui.js','worker.js',
   'firmware.wasm','giac/giac.js','giac/giac.wasm'];

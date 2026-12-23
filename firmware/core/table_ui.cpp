@@ -71,7 +71,7 @@ void paintStats(App& a) {
                 auto& cell=state.values[row][c];
                 auto& v=cell.value;
                 if(!cell.error.empty()) {text="! "+cell.error;color=ink::red;}
-                else text=(v.about(a.cas.opts.approximate)?"≈":"")+v.show(a.cas.opts.approximate);
+                else text=(v.about(a.cas.opts.approximate)?"≈":"")+mathSummary(displayValue(v,a.cas.opts.approximate));
             }
             if(c==2 && text.empty() && row<count(state.rows)) {color=ink::soft;text="1";}
             int font=clamp(height-8,11,15);
@@ -162,7 +162,7 @@ void chart(App& a) {
     Str label;
     if(r.one) {
         auto& m=r.metrics[r.metrics.size()-5+index];
-        label=m.label+"  "+m.value.show(a.cas.opts.approximate);
+        label=m.label+"  "+mathSummary(displayValue(m.value,a.cas.opts.approximate));
     } else label=number(index+1)+" / "+number(count(r.x))+"    ≈ ("+decimal(r.x[index],10)+", "+decimal(r.y[index],10)+")";
     g.text(12,a.top+12,label,13,ink::dark,Bold,a.w-24);
     a.keys({soft("返回","exit"),soft("上个","left"),soft("下个","right")});
@@ -184,7 +184,7 @@ bool paintReport(App& a) {
         Menu m;int i=0;
         for(auto& stat:r.metrics) {
             auto& v=stat.value;
-            Str value=(v.about(a.cas.opts.approximate)?"≈ ":"")+v.show(a.cas.opts.approximate);
+            Str value=(v.about(a.cas.opts.approximate)?"≈ ":"")+mathSummary(displayValue(v,a.cas.opts.approximate));
             m.push_back({stat.label,{},"metric:"+number(i),value});
             ++i;
         }
@@ -199,7 +199,7 @@ bool paintReport(App& a) {
         auto& stat=r.metrics[p.choice];a.drawHeader(stat.label);
         const auto& v=stat.value;bool d=a.cas.opts.approximate;
         a.g.text(10,a.top+a.body/2,v.about(d)?"≈":"=",18,ink::green);
-        a.g.expression({34,a.top+6,a.w-47,a.body-12},readMath(v.show(d)),21,ink::dark,p.offset);
+        a.g.expression({34,a.top+6,a.w-47,a.body-12},resultRow(v,d),21,ink::dark,p.offset);
         a.keys({soft("带入","bring",true),soft("返回","exit"),soft("切换","toggle"),soft("复制","copy")});
     } else if(p.id=="chart") chart(a);
     else return false;

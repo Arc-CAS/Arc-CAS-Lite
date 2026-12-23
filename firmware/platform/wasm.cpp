@@ -50,7 +50,7 @@ Str describe(App& a) {
     data+=",\"host\":"+quoted(a.hostRequest)+",\"width\":"+number(g.width)+",\"height\":"+number(g.height);
     data+=",\"draft\":"+quoted(field?field->source():"")+",\"cursor\":"+coordinates(field?static_cast<const Cursor&>(*field):Cursor{});
     data+=",\"selected\":"+quoted(field?field->selected():"")+",\"clipboard\":"+quoted(a.clipboard);
-    data+=",\"last\":"+quoted(a.history.empty()?"":a.history.back().result.show(a.cas.opts.approximate || a.preview>=0));
+    data+=",\"last\":"+quoted(a.history.empty()?"":displayValue(a.history.back().result,a.cas.opts.approximate || a.preview>=0));
     data+=",\"ans\":"+quoted(a.cas.state.ans.exact)+",\"memory\":"+quoted(a.cas.state.memory.exact);
     data+=",\"count\":"+number(count(a.history))+",\"degree\":"+flag(a.cas.opts.degree)+",\"approx\":"+flag(a.cas.opts.approximate);
     data+=",\"lowPower\":"+flag(a.cas.opts.lowPower);

@@ -19,6 +19,8 @@ App
 │  ├─ 物理常数 phys，5 组 46 项
 │  └─ Registry::addOperation              可增补的受限 Giac 翻译项
 ├─ notation (syntax)                      自然书写、单行、转换、排版和光标
+│  ├─ presentation.cpp                    只读结果、局部参数名、单行摘要与科学常数符号
+│  └─ math_layout.cpp                     乘法间距、上下标、运算符、光标与二维排版
 ├─ catalog (giac notation)                目录、引导、模板、帮助、变量、屏内键盘
 ├─ scientific-constants (catalog)         双栏分类、编号、符号、单位与焦点
 ├─ cas (catalog)                          CAS 工作区、快捷任务与可见历史缓存
@@ -61,6 +63,8 @@ App
 | `Registry::addOperation` | 新增一个函数名、参数范围和翻译回调。只允许 1–32 个参数，最多 32 条扩展，拒绝保留标识和重复名称。翻译器的输入是已验证的 Giac 子表达式 |
 | `Route::paint / handle` | paint 写屏幕命令、热区和软键。handle 返回 true 结束分发，返回 false 时继续公共命令及编辑器 |
 | `Plugin::view / key` | 处理子页面。后安装者优先，遇到第一个返回 true 的回调停止。同一套事件适用于按键和触摸 |
+
+`notation` 的两个显示模块随原插件编译。绘制历史、图形或统计详情时把结果交给 `resultRow`，列表中的只读短文本使用 `mathSummary`。`displayValue` 只为当前结果分配参数标签。复制、带回和会话保存始终读取对应原值。新增列表沿用 `App::renderItems` 的粗体标题和次级说明，不需要每个插件单独处理选中行字重。注册顺序、依赖和接口版本保持不变。
 
 ### 可替换服务
 

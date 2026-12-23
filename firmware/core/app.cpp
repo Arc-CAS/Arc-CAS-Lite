@@ -244,17 +244,19 @@ void App::renderItems() {
         if(records) {
             auto& item=history[n-1-i];
             bool approx=cas.opts.approximate;
-            row={item.source,(item.result.about(approx)?"≈ ":"= ")+item.result.show(approx),"openRecord:"+number(n-1-i)};
+            row={mathSummary(item.source),(item.result.about(approx)?"≈ ":"= ")+mathSummary(displayValue(item.result,approx)),"openRecord:"+number(n-1-i)};
         }
         const auto& entry=records?row:items[i];bool current=i==active;
         Rect r{inset,top+heading+2+(i-offset)*rowH,w-inset*2,rowH-1};
         if(current) g.box(r,ink::tint,7);
         int x=r.x+8;
         int right=r.right()-22;
+        int titleSize=expanded?15:14;
+        int hintSize=expanded?12:11;
         bool value=!entry.value.empty() && !choosing;
         if(value) {
             int valueSize=12;
-            int span=report?r.w-38-textWidth(entry.label,13):r.w*45/100;
+            int span=report?r.w-38-textWidth(entry.label,titleSize,Bold):r.w*45/100;
             Str shown=fitText(entry.value,std::max(40,span),valueSize,Bold);
             g.endText(right,r.cy(),shown,valueSize,report?ink::dark:ink::accent,Bold);
             right-=textWidth(shown,valueSize,Bold)+9;
@@ -262,10 +264,10 @@ void App::renderItems() {
         bool hint=!entry.hint.empty() && !settings;
         int nameWidth=hint && side?r.w*45/100:right-x;
         Color label=entry.command=="reset"?ink::red:ink::text;
-        g.text(x,r.cy()-(hint && !side?7:0),entry.label,13,label,current?Bold:Regular,nameWidth);
+        g.text(x,r.cy()-(hint && !side?8:0),entry.label,titleSize,label,Bold,nameWidth);
         if(hint) {
             int hx=side?x+r.w*47/100:x;
-            g.text(hx,r.cy()+(side?0:8),entry.hint,12,ink::dim,Regular,std::max(12,right-hx));
+            g.text(hx,r.cy()+(side?0:9),entry.hint,hintSize,ink::hint,Regular,std::max(12,right-hx));
         }
         if(choosing) {
             if(!entry.value.empty()) g.icon("check",r.right()-25,r.cy()-8,17,ink::accent);

@@ -24,7 +24,7 @@ def png(buffers, cols):
 
 if __name__=="__main__":
     folder=Path("build/mps2")
-    names="home cas records result fraction integral derivative summation templates guide catalog settings choices precision constants constants-focus plot intersection stats chart".split()
+    names="home cas records result fraction integral derivative summation templates guide catalog variables indices settings choices precision constants constants-focus plot intersection stats chart".split()
     captures=[(folder/(name+".rgb")).read_bytes() for name in names]
     for buf in captures: assert len(buf)==320*240*2 and len(set(buf))>8
     Path("build/preview.png").write_bytes(png(captures,2))

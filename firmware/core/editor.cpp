@@ -210,11 +210,31 @@ int Editor::operandStart()const {
     auto& p=seq[start];
     if(!p.slots.empty() || p.text.size()!=1) return start;
     if(!word(p.text[0]) && p.text!=".") return pos;
-    bool num=digit(p.text[0]) || p.text==".";
-    while(start>0) {
-        auto& k=seq[start-1].text;
-        if(k.size()!=1 || (num ? !digit(k[0]) && k!="." : !alpha(k[0]) && k!="_")) break;
+    // Find the final typed operand, keeping all digits of an identifier
+    // together. A numeric coefficient before the name stays outside the slot.
+    int end=start+1;
+    auto at=[&](int i)->char {
+        return i>=0 && i<end && seq[i].text.size()==1?seq[i].text[0]:0;
+    };
+    while(start>0 && (word(at(start-1)) || at(start-1)=='.' ||
+          ((at(start-1)=='-' || at(start-1)=='+') && (at(start-2)=='e' || at(start-2)=='E'))))
         --start;
+    for(int i=start;i<end;) {
+        start=i;
+        char c=at(i++);
+        if(alpha(c)) {
+            while(word(at(i))) ++i;
+        } else if(digit(c) || c=='.') {
+            while(digit(at(i)) || at(i)=='.') ++i;
+            if(at(i)=='e' || at(i)=='E') {
+                int exponent=i+1;
+                if(at(exponent)=='+' || at(exponent)=='-') ++exponent;
+                if(digit(at(exponent))) {
+                    i=exponent;
+                    while(digit(at(i))) ++i;
+                }
+            }
+        }
     }
     return start;
 }

@@ -18,7 +18,14 @@
 - **触摸**　软键的绘制边界小于命中边界。320×240 设备可见键高 26 像素，命中高 32 像素。390 像素宽的手机竖屏 APP 对应 32 与 40 像素。高 DPI 只改变绘图采样清晰度，普通历史的字号不随窗口放大。短记录在 320×240 为 3 轮，390×844 键盘展开和折叠分别为 6 与 12 轮，1280×960 键盘折叠为 14 轮。
 - **资源预算**　仅排版可见历史及最多一条补充结果。底部未选中状态缓存最多 256 条绘图命令和 40 个热区，尺寸、结果模式和预览变化都会失效。F5 列表按可见索引读取，不复制整个历史。ARM 测试的连续短算式界面从空框输入数字 1，脏区传输 3,096 个像素，约为整帧的 4.0%。相同帧再次呈现不传输像素。该数据是仿真得到的更新面积，不能外推实板帧率。
 - **常数与设置**　增加 scientific-constants 子页插件、双栏焦点和带单位的常数选择。设置把名称、当前值和图标分开绘制。离散设置均由 choices 子页面提交，数字精度采用预设档位，capacity 管理容量草稿和缩减确认。旧快照可缺省末尾的低功耗开关，原来的中间精度值按实际值追加到选项。F6 在 APP 打开系统键盘设置。低功耗模式只下调绘图采样与外壳渲染开销。
-- **验证**　当前 `npm test` 共 38 组。`tests/layout.test.mjs` 检查公式轴线、分数和上下限净空、按钮外缘、方向键与触控、混合高度历史、列焦点、设置对齐和保存/取消。浏览器 layout 用同一组输入检查三档屏幕和折叠行为。ARM 通过矩阵按键验证设置选择、取消及 50 位显示。图像见 `docs/images`。
+- **验证**　当前 `npm test` 共 47 组。`tests/layout.test.mjs` 检查公式轴线、分数和上下限净空、按钮外缘、方向键与触控、混合高度历史、列焦点、设置对齐和保存/取消。浏览器 layout 用同一组输入检查三档屏幕和折叠行为。ARM 通过矩阵按键验证设置选择、取消及 50 位显示。图像见 `docs/images`。
+
+### 同版自然书写、参数编号与目录层级
+
+- **公式**　`presentation.cpp` 按一条结果的范围分配显示编号，保留用户标识，单独解释结果中的逻辑连接和分段参数位置。`math_layout.cpp` 按相邻数学对象选择留白、中点或乘号。上下标、导数撇号、单侧极限、比较符、向量分隔、方程组变量和物理常数在显示层排版。显示字符串不作为 Giac 请求或会话值。
+- **编辑**　`Editor::operandStart` 将变量名中的数字和下划线作为整体选入底数或分子，数字系数与科学计数法的指数按输入边界区分。保留原有显式选区优先级和撤销流程。没有修改 Giac、指令转换、求值或存储格式。
+- **列表**　普通屏幕主标题 14 像素，说明 11 像素。大屏 APP 对应 15 和 12 像素。选中与未选中的主标题均加粗。点阵屏在字形单元内加深相邻像素，说明使用较浅灰色。无说明的行垂直居中，右对齐的设置值保留强调色。
+- **验证**　测试同时核对绘制命令、实际求值、原始答案和重新打开后的显示。浏览器任务 `notation` 覆盖输入、详情、滚动、历史清空及变量幂。Cortex-M7 测试验证实际按键和字形位置，并采集运算、变量及下标界面。
 
 ## 每轮开发流程
 
@@ -104,18 +111,19 @@ python -B -X utf8 tests/arm_check.py
 npm run test:browser
 ```
 
-浏览器测试读取 `PLAYWRIGHT_MODULE`（例如本地 Playwright 的 file URL）或已安装的 `playwright` 模块，`CHAT_TEST_BROWSER` 可指向已有浏览器可执行文件。`BROWSER` 支持 chromium、firefox、webkit。`ONLY` 为逗号分隔的任务名，选择 desktop、mobile、small、layout、cancellation、offline、portable。offline 会关闭本次测试的临时回环服务器，必须在需要 HTTP 的其他任务之后运行。portable 打开已生成的 `dist/Arc-Lite-v0.0.7.html`。测试使用浏览器独立上下文，不读取用户浏览器档案。
+浏览器测试读取 `PLAYWRIGHT_MODULE`（例如本地 Playwright 的 file URL）或已安装的 `playwright` 模块，`CHAT_TEST_BROWSER` 可指向已有浏览器可执行文件。`BROWSER` 支持 chromium、firefox、webkit。`ONLY` 为逗号分隔的任务名，选择 desktop、mobile、small、layout、notation、cancellation、offline、portable。offline 会关闭本次测试的临时回环服务器，必须在需要 HTTP 的其他任务之后运行。portable 打开已生成的 `dist/Arc-Lite-v0.0.7.html`。测试使用浏览器独立上下文，不读取用户浏览器档案。
 
 ```powershell
 $env:BROWSER = 'chromium'
-$env:ONLY = 'desktop,mobile,small,layout,cancellation,offline,portable'
+$env:ONLY = 'desktop,mobile,small,layout,notation,cancellation,offline,portable'
 npm run test:browser
 ```
 
 - `tests/engine.test.mjs` 在真实引擎上验证精确数值、代数、微积分、常微分方程残差、初值、主分支、角度、六种假设、精度和异常。`tests/codata.json` 从 NIST 的 CODATA 2022 数值另行摘录，对照全部 46 项，定义值中的省略号按公开有效位数设容差。
 - `tests/editor.test.mjs` 逐项操作目录全部 81 个任务、24 个模板、输入层、矩阵增删、参数省略与状态恢复。受限语法、未评估表达式、容量失败、触摸和上次精确结果须同时检查。
+- `tests/presentation.test.mjs` 逐槽填写全部结构模板并核对 81 个任务的原式和结果。另检查常数符号、局部编号、同名变量、列表文字层级、光标、剪贴板和会话，验证浏览与切换显示没有重新调用引擎。
 - `tests/graph.test.mjs` 验证 4 条曲线、缩放、追踪、极点、切点、重合、单双交点、角度制和分析作用域。`tests/sheet.test.mjs` 验证 20 组固定种子的加权随机数据与逐次展开的均值、方差、协方差和四分位数，覆盖 7 个模型、引用、错误、单样本和 10,000 总频数。
-- `tests/arm.cpp` 与 `tests/arm_check.py` 在 [QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 上运行相同核心与原生 Giac，比较 81 个示例，检查错误与状态、46 个常数、图形、10 份统计报告、160 行频数公式、插件和会话。启用 semihosting 仅用于本地编译的测试程序，设备固件不含该通道。`tools/capture.py` 从 20 个真实帧生成 `build/preview.png`，必要时同步至 `docs/images/firmware.png`。
+- `tests/arm.cpp` 与 `tests/arm_check.py` 在 [QEMU MPS2-AN500](https://www.qemu.org/docs/master/system/arm/mps2.html) 上运行相同核心与原生 Giac，比较 81 个示例，检查错误与状态、46 个常数、图形、10 份统计报告、160 行频数公式、插件和会话。启用 semihosting 仅用于本地编译的测试程序，设备固件不含该通道。`tools/capture.py` 从 22 个真实帧生成 `build/preview.png`，必要时同步至 `docs/images/firmware.png`。
 - `tests/browser.mjs` 访问同源临时服务器，验证桌面面板、触控横竖屏、默认和禁用统计、会话恢复、取消未提交的实际运算、离线重载和独立文件。图像在 `build/browser-<引擎>/`。每次涉及 UI 都需要人工核对模板、光标、截断和按键遮挡。
 
 ### 本地交付
@@ -130,8 +138,8 @@ python -B -X utf8 tools/release.py
 
 ## 容量与已知限制
 
-- 基准为 400 MHz 的 STM32H750 设计配置。外部 Flash 为 8 MiB，前 256 KiB 不擦写，应用分区上限 8,126,464 字节，含 16 字节头。本构建应用包 4,710,752 字节（占 57.97%），启动程序 1,618 字节，静态数据 17,040 字节，LCD 双缓冲 300 KiB。另留 8 MiB 共享堆与 512 KiB 主栈。精确字节数以当前 `arm.py` 输出和 `tests/images.py` 为准。
-- 本轮 Cortex-M7 仿真主栈最高 78,100 字节，堆申请峰值 249,856 字节。主栈用启动时哨兵扫描，堆按 Newlib `_sbrk` 最高地址记录，包括分配器未归还的空闲块。此测量只适用于测试集，不是任意输入上限。仿真器不模拟 Seed2 DFM 外设和总线速度。真实冷启动、按键延迟、运算时间、功耗及峰值仍待硬件测量。
+- 基准为 400 MHz 的 STM32H750 设计配置。外部 Flash 为 8 MiB，前 256 KiB 不擦写，应用分区上限 8,126,464 字节，含 16 字节头。本构建应用包 4,718,952 字节（占 58.07%），启动程序 1,618 字节，静态数据 17,040 字节，LCD 双缓冲 300 KiB。另留 8 MiB 共享堆与 512 KiB 主栈。精确字节数以当前 `arm.py` 输出和 `tests/images.py` 为准。
+- 本轮 Cortex-M7 仿真主栈最高 78,108 字节，堆申请峰值 249,856 字节。主栈用启动时哨兵扫描，堆按 Newlib `_sbrk` 最高地址记录，包括分配器未归还的空闲块。此测量只适用于测试集，不是任意输入上限。仿真器不模拟 Seed2 DFM 外设和总线速度。真实冷启动、按键延迟、运算时间、功耗及峰值仍待硬件测量。
 - 用户输入最多 4096 UTF-8 字节、语法树 1024 节点、括号或幂嵌套 32 层，内部转译深度 96。Giac 指令 65536 字节，单次可保存结果 8192 字节。矩阵 12×12，向量 160 项，绑定变量列表 8 个，求导与级数 30 阶，阶乘参数 1000 以内。复杂求解仍可能达到 Giac 内部资源上限。设备端中断为协作式，耗尽内存等异常可能需复位。
 - 原式与精确结果一致时可自动显示小数。只有手动明确的近似调用或数值算法会把近似数放进 Ans。现有精确/近似双值只选展示，不重放带副作用的表达式。数学结果的格式、解的顺序、分支、多值和定义域可能与其他 CAS 不同。用户应结合原定义域核验，图形数值搜索可能漏解。
 - 完整统计表、复杂符号值和大频数的组合可能超过请求容量。表格撤销保留最近 30 次且总预算 512 KiB，公式撤销为 60 步且单向预算 64 KiB。工作表行数、引用层数和总文本容量均有限制。

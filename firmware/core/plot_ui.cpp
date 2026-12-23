@@ -13,8 +13,8 @@ int py(Rect r,const Window& w,double y) {
 int sampleX(Rect r,int index,int n){return r.x+index*(r.w-1)/std::max(n-1,1);}
 Str curveName(int i){return "Y"+number(i+1);}
 Str coord(const Point& p,bool approx) {
-    return (p.horizontal.about(approx) || p.vertical.about(approx)?"≈ (":"( ")+p.horizontal.show(approx)+
-        ",  "+p.vertical.show(approx)+" )";
+    return (p.horizontal.about(approx) || p.vertical.about(approx)?"≈ (":"( ")+mathSummary(displayValue(p.horizontal,approx))+
+        ",  "+mathSummary(displayValue(p.vertical,approx))+" )";
 }
 constexpr const char* Bounds[]={"X 最小","X 最大","Y 最小","Y 最大"};
 constexpr const char* Choices[]={"零点","驻点","交点","定积分"};
@@ -44,7 +44,7 @@ void plotView(App& a) {
         Color color=ink::palette[i];
         g.box(rect,i==a.curve?ink::nav:ink::white,6);
         g.dot(rect.x+8,rect.cy(),i==a.curve?4:2,color);
-        g.text(rect.x+15,rect.cy(),curveName(i)+"="+graph.curves[i].input,12,color,Math,rect.w-18);
+        g.text(rect.x+15,rect.cy(),curveName(i)+"="+mathSummary(graph.curves[i].input),12,color,Math,rect.w-18);
         g.hit(rect,"legend:"+number(i),curveName(i)+" "+graph.curves[i].input);
     }
     g.hit(r,"point","追踪图中坐标");
@@ -86,8 +86,8 @@ void coordinates(App& a) {
         Str y=std::isfinite(val)?"≈"+decimal(val,8):"—";
         if(active && a.hasTrace) {
             auto& p=a.tracePoint;bool d=a.cas.opts.approximate;
-            x=(p.horizontal.about(d)?"≈":"")+p.horizontal.show(d);
-            y=(p.vertical.about(d)?"≈":"")+p.vertical.show(d);
+            x=(p.horizontal.about(d)?"≈":"")+mathSummary(displayValue(p.horizontal,d));
+            y=(p.vertical.about(d)?"≈":"")+mathSummary(displayValue(p.vertical,d));
         }
         g.center({27,r.y,width,r.h},x,13,ink::text,Math);
         g.center({27+width,r.y,width,r.h},y,13,ink::dark,Math);
@@ -220,7 +220,7 @@ void paintGraph(App& a) {
         int hh=std::min(30,available/(a.curveCount-1)),k=0;
         for(int i=0;i<a.curveCount;++i) if(i!=a.curve) {
             Rect r{8,y+inputH+k*hh+2,a.w-16,hh-2};
-            g.text(12,r.cy(),curveName(i)+"  "+a.functions[i].source(),clamp(hh-3,10,14),ink::palette[i],Regular,r.w-6);
+            g.text(12,r.cy(),curveName(i)+"  "+mathSummary(a.functions[i].source()),clamp(hh-3,10,14),ink::palette[i],Regular,r.w-6);
             g.hit(r,"curve:"+number(i),curveName(i));++k;
         }
     }
@@ -258,7 +258,7 @@ bool paintPlot(App& a) {
         Menu menu;
         for(int i=count(a.drawings)-1;i>=0;--i) {
             auto& d=a.drawings[i];
-            menu.push_back({join(d.functions,"  ·  "),decimal(d.window.left)+" … "+decimal(d.window.right)+(d.degree?" DEG":" RAD"),"drawing:"+number(i)});
+            menu.push_back({mathSummary(join(d.functions,"  ·  ")),decimal(d.window.left)+" … "+decimal(d.window.right)+(d.degree?" DEG":" RAD"),"drawing:"+number(i)});
         }
         a.menu("绘图记录",std::move(menu));
     } else if(id=="viewMenu") {
@@ -282,7 +282,7 @@ bool paintPlot(App& a) {
             auto& value=a.graph.area.value;bool d=a.cas.opts.approximate;
             int height=std::min(95,a.body-33);
             g.text(inset+6,a.top+30+height/2,value.about(d)?"≈":"=",16,ink::green);
-            g.expression({inset+32,a.top+30,right-inset-36,height},readMath(value.show(d)),17,ink::dark);
+            g.expression({inset+32,a.top+30,right-inset-36,height},resultRow(value,d),17,ink::dark);
         } else if(n) {
             auto& p=a.graph.points[page.choice];
             bool showNote=a.body>=107;
@@ -293,7 +293,7 @@ bool paintPlot(App& a) {
                 int y=a.top+30+j*hh;bool d=a.cas.opts.approximate;
                 g.box({inset,y,right-inset,hh-3},ink::white,7);
                 g.text(inset+9,y+hh/2-1,Str(j?"y ":"x ")+(v.about(d)?"≈":"="),15,ink::green,Italic);
-                g.expression({inset+47,y,right-inset-55,hh-3},readMath(v.show(d)),16,ink::dark,page.offset);
+                g.expression({inset+47,y,right-inset-55,hh-3},resultRow(v,d),16,ink::dark,page.offset);
             }
             if(showNote) g.text(inset+5,a.top+30+2*hh+11,"已核验候选点，有限搜索可能漏解",11,ink::dim,Regular,right-inset-8);
         }

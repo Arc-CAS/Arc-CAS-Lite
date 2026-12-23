@@ -80,7 +80,7 @@ C0–C6 依次为 **D0/PB12、D1/PC11、D2/PC10、D3/PC9、D4/PC8、D5/PD2、D6/
 5. 断开编程状态，正常复位。调试符号位于 `build/seed2/boot.elf` 与 `build/seed2/seed2.elf`。预期先到 `Boot`，再进入 `Reset_Handler`、`firmwareMain`。若前者未跳转，检查 HSE、FMC 地址线测试、Flash ID、镜像头及 MSP。若已进应用后暂停，可通过 SWD 读取 `0x2001FFFC`，固件异常码高位为 `0xA7C0`，低位 1 表示异常入口，3/4 表示运行时退出或纯虚调用，6 表示插件装配失败，8/9 表示屏幕 SPI 超时。
 6. 用逻辑分析仪确认 LCD 复位、`0x11`、`0x29`、窗口写入和 RGB 顺序，逐键验证 56 个位置、短按连发、SHIFT 和 ALPHA。核对下面的仿真参考画面。记录冷启动、按键到首帧、4 曲线重绘、求解、内存高水位、EXIT 取消和待机功耗。至少覆盖 `0.1+0.2`、`diff(x^3,x)`、`ode(y''+y=0,y,x,0,1)`、`int(1/x,x,-1,1)`、带频数统计与七类回归。
 
-![来自 Cortex-M7 仿真器的二十个 320×240 RGB565 屏幕](images/firmware.png)
+![来自 Cortex-M7 仿真器的二十二个 320×240 RGB565 屏幕](images/firmware.png)
 
 ## 更换硬件
 
